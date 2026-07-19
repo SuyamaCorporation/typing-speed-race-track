@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>タイピング レーストラック</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+<header class="p-4 border-b border-slate-700">
+  <h1 class="text-xl font-bold">タイピング レーストラック</h1>
+  <p class="text-sm text-slate-400">正確に速く打って車をゴールへ</p>
+</header>
+<main class="p-6 max-w-3xl mx-auto space-y-6">
+  <div class="flex gap-3">
+    <label>言語:
+      <select id="lang" class="bg-slate-800 border border-slate-700 rounded p-1">
+        <option value="en">英文</option>
+        <option value="ja">日本語（ローマ字なし）</option>
+      </select>
+    </label>
+    <label>難易度:
+      <select id="diff" class="bg-slate-800 border border-slate-700 rounded p-1">
+        <option value="s">短</option>
+        <option value="m" selected>中</option>
+        <option value="l">長</option>
+      </select>
+    </label>
+    <button id="start" class="px-3 py-1 bg-emerald-600 rounded">スタート</button>
+  </div>
+  <div class="relative bg-slate-800 rounded h-16 overflow-hidden">
+    <div class="absolute inset-y-0 right-2 flex items-center text-yellow-400 font-bold text-3xl">🏁</div>
+    <div id="car" class="absolute top-2 text-4xl transition-all duration-150" style="left:0">🚗</div>
+  </div>
+  <div id="text" class="text-xl leading-relaxed bg-slate-800 p-4 rounded font-mono min-h-20"></div>
+  <input id="in" class="w-full bg-slate-900 border border-slate-700 rounded p-3 text-lg font-mono" placeholder="ここに入力（開始後）" disabled autocomplete="off">
+  <div class="flex gap-6 text-sm">
+    <div>WPM: <span id="wpm">-</span></div>
+    <div>正確度: <span id="acc">-</span>%</div>
+    <div>経過: <span id="tm">0.0</span>s</div>
+    <div>ベストWPM: <span id="best">-</span></div>
+  </div>
+</main>
+<script>
+const texts={
+  en:{s:['Cats sleep on the mat.','I love typing games.','Coffee makes me happy.'],
+      m:['The quick brown fox jumps over the lazy dog.','Practice makes perfect and speed follows.','Small daily habits build big results in time.'],
+      l:['A journey of a thousand miles begins with a single step and one keyboard.','Coding is like writing a letter to future you in a language machines execute today.','Curiosity fuels great engineers and steady practice turns curiosity into skill.']},
+  ja:{s:['今日は良い日だ。','猫は寝ている。','珈琲は美味しい。'],
+      m:['小さな習慣が大きな成果を生む。','技術は日々の練習で伸びる。','旅は千里の道も一歩から始まる。'],
+      l:['プログラミングは未来の自分への手紙を書くようなものだ。','継続する力こそが最も価値ある技能である。','好奇心を燃料に学び続ければ道は開ける。']}
+};
+let start,txt='',best=+localStorage.getItem('bestWPM')||0;
+document.getElementById('best').textContent=best||'-';
+document.getElementById('start').onclick=()=>{
+  const l=document.getElementById('lang').value,d=document.getElementById('diff').value;
+  const arr=texts[l][d];txt=arr[Math.floor(Math.random()*arr.length)];
+  document.getElementById('text').textContent=txt;
+  document.getElementById('in').disabled=false;document.getElementById('in').value='';document.getElementById('in').focus();
+  document.getElementById('car').style.left='0';start=null;update();};
+document.getElementById('in').addEventListener('input',e=>{
+  if(!start)start=Date.now();
+  const v=e.target.value;let ok=0;for(let i=0;i<v.length;i++)if(v[i]===txt[i])ok++;
+  const acc=v.length?(ok/v.length*100):0;
+  const elapsed=(Date.now()-start)/1000;
+  const wpm=elapsed>0?Math.floor((v.length/5)/(elapsed/60)):0;
+  document.getElementById('wpm').textContent=wpm;
+  document.getElementById('acc').textContent=acc.toFixed(1);
+  document.getElementById('tm').textContent=elapsed.toFixed(1);
+  const prog=Math.min(1,v.length/txt.length);
+  document.getElementById('car').style.left=(prog*90)+'%';
+  // Show colored text
+  let html='';for(let i=0;i<txt.length;i++){
+    if(i<v.length){html+=`<span class="${v[i]===txt[i]?'text-emerald-400':'text-red-400 bg-red-900/50'}">${txt[i]}</span>`;}
+    else html+=`<span class="text-slate-400">${txt[i]}</span>`;}
+  document.getElementById('text').innerHTML=html;
+  if(v===txt){
+    document.getElementById('in').disabled=true;
+    if(wpm>best){best=wpm;localStorage.setItem('bestWPM',best);document.getElementById('best').textContent=best;}
+    alert(`🏁 完走! WPM=${wpm} / Acc=${acc.toFixed(1)}%`);
+  }
+});
+function update(){document.getElementById('wpm').textContent='-';document.getElementById('acc').textContent='-';document.getElementById('tm').textContent='0.0';}
+update();
+</script>
+</body>
+</html>
